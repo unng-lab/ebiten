@@ -154,8 +154,15 @@ func (i *Image) DrawTriangles(srcs [graphics.ShaderSrcImageCount]*Image, vertice
 	i.drawTriangles(srcs, vertices, indices, blend, dstRegion, srcRegions, shader, uniforms, canSkipMipmap)
 }
 
+var DebugCounting atomic.Bool
+var DebugSubmissions, DebugTriangles atomic.Int64
+
 // drawTriangles must be called with the mutexes of the image and the source images locked.
 func (i *Image) drawTriangles(srcs [graphics.ShaderSrcImageCount]*Image, vertices []float32, indices []uint32, blend graphicsdriver.Blend, dstRegion image.Rectangle, srcRegions [graphics.ShaderSrcImageCount]image.Rectangle, shader *Shader, uniforms []uint32, canSkipMipmap bool) {
+	if DebugCounting.Load() {
+		DebugSubmissions.Add(1)
+		DebugTriangles.Add(int64(len(indices) / 3))
+	}
 	if i.modifyCallback != nil {
 		i.modifyCallback()
 	}

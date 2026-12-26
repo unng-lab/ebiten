@@ -124,7 +124,11 @@ func (g *gameForUI) Update() error {
 }
 
 func (g *gameForUI) DrawOffscreen() error {
-	g.game.Draw(g.offscreen)
+	if p, ok := g.game.(DebugDrawProfiler); ok && p.DebugProfiling() {
+		g.drawProfiled(p)
+	} else {
+		g.game.Draw(g.offscreen)
+	}
 	if d, ok := g.game.(DebugLoop); ok {
 		d.DebugAfterDraw(g.offscreen)
 	}
