@@ -98,7 +98,22 @@ func (g *gameForUI) UpdateInputState(fn func(*ui.InputState)) {
 	inputstate.Get().Update(fn)
 }
 
+// DebugLoop is an optional game-loop extension for local debuggers.
+// Both callbacks run on the game goroutine. Returning false skips only
+// Game.Update. Drawing, input polling and window events continue.
+// DebugAfterDraw receives a borrowed logical screen before final scaling.
+// Do not retain it after the callback returns.
+type DebugLoop interface {
+	DebugBeforeUpdate() (bool, error)
+	DebugAfterDraw(screen *Image)
+}
+
 func (g *gameForUI) Update() error {
+	if d, ok := g.game.(DebugLoop); ok {
+		if run, err := d.DebugBeforeUpdate(); err != nil || !run {
+			return err
+		}
+	}
 	if err := g.game.Update(); err != nil {
 		return err
 	}
@@ -110,6 +125,9 @@ func (g *gameForUI) Update() error {
 
 func (g *gameForUI) DrawOffscreen() error {
 	g.game.Draw(g.offscreen)
+	if d, ok := g.game.(DebugLoop); ok {
+		d.DebugAfterDraw(g.offscreen)
+	}
 	if err := g.imageDumper.dump(g.offscreen, g.transparent); err != nil {
 		return err
 	}
